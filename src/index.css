@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-night text-slate-100 font-sans antialiased; overflow-x: clip; }
+  * { min-width: 0; }
+  input, select, textarea { font-size: 16px; }
+  :focus-visible { outline: 2px solid #4fb3e8; outline-offset: 2px; }
+  input[type='date']::-webkit-calendar-picker-indicator { filter: invert(.8); }
+  .num { font-variant-numeric: tabular-nums; }
+}
+@layer components {
+  .card { @apply bg-surface border border-line rounded-2xl; }
+  .field { @apply w-full h-11 rounded-xl bg-raised border border-line px-3 text-slate-100 placeholder:text-mute/70 focus:border-sky focus:outline-none transition-colors; }
+  .label { @apply block text-sm text-mute mb-1.5; }
+  .btn { @apply inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl font-medium transition active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none; }
+  .btn-primary { @apply btn bg-sky text-night hover:bg-[#6cc2ef]; }
+  .btn-ghost { @apply btn bg-raised text-slate-100 hover:bg-[#1e3553] border border-line; }
+  .btn-danger { @apply btn bg-loss-soft text-loss hover:bg-loss/25; }
+  .icon-btn { @apply inline-flex items-center justify-center w-11 h-11 rounded-xl text-mute hover:text-white hover:bg-raised transition; }
+  .chip { @apply inline-flex items-center gap-1.5 h-9 px-3 rounded-full text-sm border border-line bg-raised text-slate-300 transition whitespace-nowrap; }
+  .chip-on { @apply bg-sky text-night border-sky; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
