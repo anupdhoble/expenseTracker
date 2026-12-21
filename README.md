@@ -34,3 +34,7 @@ src/
   components/layout/   sidebar and mobile bottom navigation
   pages/               Dashboard, Transactions, Budgets, Analytics, Manage
 ```
+
+## Deployment
+
+Every push to `main` builds the app and deploys it to GitHub Pages via `.github/workflows/deploy.yml`. One-time setup: in the repository's **Settings → Pages**, set **Source** to **GitHub Actions**. The site is then served at `https://anupdhoble.github.io/expenseTracker/`. Vite's `base: './'` keeps asset paths relative, so it works under that sub-path.
