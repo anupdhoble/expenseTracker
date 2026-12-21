@@ -7,6 +7,10 @@ import { BottomNav, Logo, NAV, Sidebar } from './components/layout/Nav'
 import { TransactionForm } from './components/TransactionForm'
 import { ConfirmDialog } from './components/ui/Modal'
 import { PageSkeleton } from './components/ui/bits'
+import { Modal } from './components/ui/Modal'
+import { AuthProvider, useAuth } from './state/auth'
+import SignIn from './pages/SignIn'
+import { Wallet } from 'lucide-react'
 import { money } from './lib/format'
 import Dashboard from './pages/Dashboard'
 import Transactions from './pages/Transactions'
@@ -21,7 +25,7 @@ const viewFromHash = (): View => {
 }
 
 function Shell() {
-  const { ready, deleteTx, restoreTx } = useStore()
+  const { ready, deleteTx, restoreTx, setupOffer, acceptSetup } = useStore()
   const toast = useToast()
   const [view, setView] = useState<View>(viewFromHash)
   const [form, setForm] = useState<{ open: boolean; editing: Transaction | null; type: TxType }>({ open: false, editing: null, type: 'expense' })
@@ -69,16 +73,39 @@ function Shell() {
           const tx = deleteTx(toDelete.id)
           if (tx) toast('Transaction deleted', { action: { label: 'Undo', run: () => restoreTx(tx) } })
         }} />
+      <Modal open={!!setupOffer} onClose={() => acceptSetup(false)} title="Bring your data along?" size="sm"
+        footer={<div className="flex gap-3"><button className="btn-ghost flex-1" onClick={() => acceptSetup(false)}>Start fresh</button><button className="btn-primary flex-1" onClick={() => acceptSetup(true)}>Upload</button></div>}>
+        <p className="text-slate-300 text-[15px] leading-relaxed">
+          This browser has {setupOffer?.transactions.length} transactions saved from before you signed in. Upload them to your account so they sync to all your devices?
+        </p>
+      </Modal>
     </UICtx.Provider>
+  )
+}
+
+function Gate() {
+  const { enabled, loading, user } = useAuth()
+  if (enabled && loading) {
+    return (
+      <div className="min-h-dvh grid place-items-center" aria-busy="true">
+        <span className="grid place-items-center w-14 h-14 rounded-2xl bg-sky text-night animate-pulse"><Wallet size={26} /></span>
+      </div>
+    )
+  }
+  if (enabled && !user) return <SignIn />
+  return (
+    <StoreProvider key={user?.uid ?? 'local'} uid={user?.uid ?? null}>
+      <Shell />
+    </StoreProvider>
   )
 }
 
 export default function App() {
   return (
-    <StoreProvider>
-      <ToastProvider>
-        <Shell />
-      </ToastProvider>
-    </StoreProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <Gate />
+      </AuthProvider>
+    </ToastProvider>
   )
 }

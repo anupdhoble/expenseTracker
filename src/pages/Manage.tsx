@@ -1,7 +1,8 @@
 import { useRef, useState, type ReactNode } from 'react'
-import { Copy, Database, Download, FileJson, FileSpreadsheet, Lock, Pencil, Plus, Trash2, Upload } from 'lucide-react'
+import { CloudCheck, CloudOff, LogOut, Copy, Database, Download, FileJson, FileSpreadsheet, Lock, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { useStore } from '../state/store'
 import { useToast } from '../state/toast'
+import { useAuth } from '../state/auth'
 import { CATEGORY_COLORS } from '../lib/categories'
 import { copyText, saveFile, toCSV, toJSON } from '../lib/exporters'
 import { validateData } from '../lib/storage'
@@ -15,6 +16,7 @@ export default function Manage() {
   const store = useStore()
   const { data } = store
   const toast = useToast()
+  const auth = useAuth()
   const [tab, setTab] = useState<TxType>('expense')
   const [catEdit, setCatEdit] = useState<{ open: boolean; cat: Category | null }>({ open: false, cat: null })
   const [name, setName] = useState('')
@@ -75,6 +77,24 @@ export default function Manage() {
         <p className="text-mute text-sm">Categories, backups and your data</p>
       </div>
 
+      {auth.user && (
+        <section className="card p-4 flex items-center gap-3">
+          <span className="grid place-items-center w-11 h-11 rounded-full bg-sky text-night font-display font-semibold text-lg shrink-0">
+            {(auth.user.displayName || auth.user.email || '?').slice(0, 1).toUpperCase()}
+          </span>
+          <div className="flex-1 overflow-hidden">
+            <div className="font-medium truncate">{auth.user.displayName || auth.user.email}</div>
+            <div className="text-xs text-mute flex items-center gap-1.5 truncate">
+              {store.sync === 'offline' ? <CloudOff size={13} className="text-warn" /> : <CloudCheck size={13} className="text-gain" />}
+              {store.sync === 'offline' ? 'Offline, will sync later' : store.sync === 'pending' ? 'Syncing…' : 'Synced'}{auth.user.displayName ? ` · ${auth.user.email}` : ''}
+            </div>
+          </div>
+          <button className="btn-ghost shrink-0" onClick={() => setConfirm({ title: 'Sign out?', label: 'Sign out', message: 'Your data stays safe in your account. Sign in again on any device to see it.', run: () => { auth.signOut() } })}>
+            <LogOut size={16} /> Sign out
+          </button>
+        </section>
+      )}
+
       <section>
         <SectionTitle title="Categories" right={<button className="btn-primary h-10" onClick={() => openCat(null)}><Plus size={16} /> New</button>} />
         <Segmented className="mb-3 max-w-xs" value={tab} onChange={setTab} options={[{ value: 'expense', label: 'Expense' }, { value: 'income', label: 'Income' }]} />
@@ -102,7 +122,7 @@ export default function Manage() {
       </section>
 
       <section>
-        <SectionTitle title="Your data" sub={store.persisted ? 'Saved automatically in this browser' : 'Storage is blocked here; export to keep your data'} />
+        <SectionTitle title="Your data" sub={store.mode === 'cloud' ? 'Saved to your account and synced across devices' : store.persisted ? 'Saved automatically in this browser' : 'Storage is blocked here; export to keep your data'} />
         <div className="grid sm:grid-cols-2 gap-3">
           <DataCard icon={FileJson} title="JSON backup" text="Everything: transactions, categories and budgets.">
             <button className="btn-ghost flex-1" onClick={() => exportFile('json')}><Download size={16} /> Export</button>
@@ -117,7 +137,7 @@ export default function Manage() {
             <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => onFile(e.target.files?.[0])} />
           </DataCard>
           <DataCard icon={Database} title="Erase data" text="Delete all transactions, custom categories and budgets.">
-            <button className="btn-danger flex-1" onClick={() => setConfirm({ title: 'Erase everything?', label: 'Erase', message: 'This deletes all transactions, custom categories and budgets from this device. Export a backup first if you might need it.', run: () => { store.clearAll(); toast('All data cleared') } })}><Trash2 size={16} /> Erase everything</button>
+            <button className="btn-danger flex-1" onClick={() => setConfirm({ title: 'Erase everything?', label: 'Erase', message: store.mode === 'cloud' ? 'This deletes all transactions, custom categories and budgets from your account on every device. Export a backup first if you might need it.' : 'This deletes all transactions, custom categories and budgets from this device. Export a backup first if you might need it.', run: () => { store.clearAll().then(() => toast('All data cleared'), () => toast("Couldn't erase your cloud data. Try again.", { kind: 'error' })) } })}><Trash2 size={16} /> Erase everything</button>
           </DataCard>
         </div>
         <p className="text-xs text-mute mt-3">{data.transactions.length} transactions · {data.categories.filter((c) => c.custom).length} custom categories</p>
@@ -162,7 +182,7 @@ export default function Manage() {
       <ConfirmDialog open={!!confirm} onClose={() => setConfirm(null)} title={confirm?.title ?? ''} message={confirm?.message} confirmLabel={confirm?.label ?? 'OK'} danger onConfirm={() => confirm?.run()} />
       <ConfirmDialog open={!!pendingImport} onClose={() => setPendingImport(null)} title="Import this backup?" confirmLabel="Import"
         message={pendingImport ? `It holds ${pendingImport.transactions.length} transactions and ${pendingImport.categories.length} categories. Your current data will be replaced.` : ''}
-        onConfirm={() => { if (pendingImport) { store.replaceAll(pendingImport); toast(`Imported ${pendingImport.transactions.length} transactions`) } }} />
+        onConfirm={() => { if (pendingImport) { const n = pendingImport.transactions.length; store.replaceAll(pendingImport).then(() => toast(`Imported ${n} transactions`), () => toast("Import couldn't be saved to your account.", { kind: 'error' })) } }} />
     </div>
   )
 }

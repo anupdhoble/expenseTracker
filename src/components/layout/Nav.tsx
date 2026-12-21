@@ -24,7 +24,13 @@ export function Logo() {
 
 export function Sidebar() {
   const { view, go, openAdd } = useUI()
-  const { persisted } = useStore()
+  const { persisted, mode, sync } = useStore()
+  const cloud = mode === 'cloud'
+  const dot = cloud ? (sync === 'synced' ? 'bg-gain' : 'bg-warn') : persisted ? 'bg-gain' : 'bg-warn'
+  const head = cloud ? (sync === 'synced' ? 'Synced to your account' : sync === 'pending' ? 'Syncing…' : 'Offline') : persisted ? 'Saved on this device' : 'Storage unavailable'
+  const body = cloud
+    ? sync === 'offline' ? 'Changes are saved here and will sync when you reconnect.' : 'Your data is available on every device you sign in to.'
+    : persisted ? 'Your data stays in this browser. Export a backup from Manage.' : 'This browser blocks storage, so changes last only until you close the tab.'
   return (
     <aside className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col border-r border-line bg-[#0a1422] px-4 py-6">
       <div className="px-2"><Logo /></div>
@@ -39,10 +45,10 @@ export function Sidebar() {
       </nav>
       <div className="mt-auto rounded-2xl border border-line bg-surface p-4 text-xs text-mute leading-relaxed">
         <div className="flex items-center gap-2 text-slate-200 font-medium text-sm mb-1">
-          <span className={`w-2 h-2 rounded-full ${persisted ? 'bg-gain' : 'bg-warn'}`} />
-          {persisted ? 'Saved on this device' : 'Storage unavailable'}
+          <span className={`w-2 h-2 rounded-full ${dot}`} />
+          {head}
         </div>
-        {persisted ? 'Your data stays in this browser. Export a backup from Manage.' : 'This browser blocks storage, so changes last only until you close the tab.'}
+        {body}
       </div>
     </aside>
   )

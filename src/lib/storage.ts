@@ -48,26 +48,30 @@ export function saveData(data: AppData): boolean {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 
 /** Validate untrusted data (import or storage) into AppData. */
-export function validateData(input: unknown): { ok: true; data: AppData } | { ok: false; error: string } {
+export function validateData(input: unknown, lenient = false): { ok: true; data: AppData } | { ok: false; error: string } {
   if (!isObj(input)) return { ok: false, error: 'File is not a SpendWise backup.' }
   const { transactions, categories, budgets } = input
   if (!Array.isArray(transactions) || !Array.isArray(categories)) return { ok: false, error: 'Missing transactions or categories.' }
 
   const cats: Category[] = []
   for (const c of categories) {
-    if (!isObj(c) || typeof c.id !== 'string' || typeof c.name !== 'string' || (c.type !== 'expense' && c.type !== 'income'))
+    if (!isObj(c) || typeof c.id !== 'string' || typeof c.name !== 'string' || (c.type !== 'expense' && c.type !== 'income')) {
+      if (lenient) continue
       return { ok: false, error: 'A category entry is malformed.' }
+    }
     cats.push({ id: c.id, name: c.name.slice(0, 40), type: c.type, color: typeof c.color === 'string' && /^#[0-9a-f]{6}$/i.test(c.color) ? c.color : '#94a3b8', icon: (typeof c.icon === 'string' ? c.icon : 'dots') as Category['icon'], custom: !!c.custom })
   }
   const catIds = new Set(cats.map((c) => c.id))
 
   const txs: Transaction[] = []
   for (const t of transactions) {
-    if (!isObj(t)) return { ok: false, error: 'A transaction entry is malformed.' }
+    if (!isObj(t)) { if (lenient) continue; return { ok: false, error: 'A transaction entry is malformed.' } }
     const amount = Number(t.amount)
     if (typeof t.id !== 'string' || (t.type !== 'expense' && t.type !== 'income') || !Number.isInteger(amount) || amount <= 0 ||
-        typeof t.date !== 'string' || !isValidISO(t.date) || typeof t.categoryId !== 'string' || !catIds.has(t.categoryId))
+        typeof t.date !== 'string' || !isValidISO(t.date) || typeof t.categoryId !== 'string' || !catIds.has(t.categoryId)) {
+      if (lenient) continue
       return { ok: false, error: `Transaction "${String(t.description ?? t.id).slice(0, 30)}" is invalid.` }
+    }
     txs.push({
       id: t.id, type: t.type, amount, date: t.date, categoryId: t.categoryId,
       paymentMethod: (PAYMENT_METHODS as readonly string[]).includes(String(t.paymentMethod)) ? (t.paymentMethod as Transaction['paymentMethod']) : 'UPI',
