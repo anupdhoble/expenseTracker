@@ -32,8 +32,7 @@ Amounts are stored as integer paise to avoid floating-point errors and shown in 
 3. **Authentication → Settings → Authorized domains**: add `anupdhoble.github.io` (and `localhost` for development).
 4. **Firestore Database → Create database** (production mode), then paste the contents of `firestore.rules` into the **Rules** tab and publish.
 5. **Project settings → Your apps → Add app → Web**, and copy the config values.
-6. For local development, copy `.env.example` to `.env.local` and fill them in.
-7. For GitHub Pages, add them under **Settings → Secrets and variables → Actions → Variables** as `FIREBASE_API_KEY`, `FIREBASE_AUTH_DOMAIN`, `FIREBASE_PROJECT_ID`, `FIREBASE_APP_ID`, `FIREBASE_STORAGE_BUCKET`, `FIREBASE_MESSAGING_SENDER_ID`, then re-run the deploy workflow.
+6. Put the config values in `.env` (already set for the `spendwise-fb380` project). Both `npm run dev` and the GitHub Pages build read it. To use a different project locally without editing it, override values in `.env.local`.
 
 Firebase web config values are not secrets; they identify the project. Access is controlled by `firestore.rules`.
 
